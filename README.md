@@ -2,6 +2,8 @@
 
 AFR is a from-scratch, educational software renderer built with my bud Adam. The goal is to learn graphics fundamentals by implementing the basic drawing primitives ourselves and then building up toward 3D.
 
+![AFR Screenshot](image.png)
+
 ## Run (uv)
 
 This repo uses `uv` and targets Python 3.13 (see `.python-version`).
