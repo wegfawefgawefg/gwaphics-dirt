@@ -3,6 +3,7 @@
 AFR is a from-scratch, educational software renderer built with my bud Adam. The goal is to learn graphics fundamentals by implementing the basic drawing primitives ourselves and then building up toward 3D.
 
 ![AFR Screenshot](image.png)
+![First Frame Assembly](first-frame-assembly.gif)
 
 ## Run (uv)
 
@@ -25,6 +26,12 @@ By default AFR draws immediately each frame (fast). If you want to watch pixels 
 
 ```bash
 uv run afr --defer --blit-rate 20000
+```
+
+Export the first deferred frame assembly as a GIF:
+
+```bash
+uv run afr --defer --blit-rate 20000 --export-first-frame-gif first-frame.gif
 ```
 
 ## Controls

@@ -5,6 +5,7 @@ from afr.settings import WINDOW_RES, RES
 from afr.draw import draw
 from afr.core_rendering import draw_some_points
 from afr.linalg.vec2 import Vec2
+from afr.gif_export import save_gif_frames, surface_to_gif_frame
 import afr.state as state
 from afr.state import load
 from afr.cli import parse_args
@@ -15,7 +16,11 @@ from afr.physics import step_mario_physics
 def main(argv: list[str] | None = None):
     args = parse_args(argv)
 
-    state.DEFERRED_PLOTTING = bool(args.defer) or bool(args.bench_blit)
+    state.DEFERRED_PLOTTING = (
+        bool(args.defer)
+        or bool(args.bench_blit)
+        or bool(args.export_first_frame_gif)
+    )
     state.BLIT_PPS = max(0, int(args.blit_rate))
     state.BLIT_ACCUM = 0.0
     state.PLOT = (
@@ -50,6 +55,13 @@ def main(argv: list[str] | None = None):
     stat_pixels = 0
     stat_peak_pps = 0.0
 
+    gif_capture_requested = bool(args.export_first_frame_gif)
+    gif_capture_started = False
+    gif_capture_done = False
+    gif_frame_timer = 0.0
+    gif_frame_interval = 1.0 / float(max(1, int(args.export_gif_fps)))
+    gif_frames = []
+
     running = True
     while running:
         ms = clock.tick(args.fps) if args.fps > 0 else clock.tick()
@@ -82,9 +94,33 @@ def main(argv: list[str] | None = None):
                 if not state.POINTS:
                     state.NEEDS_CLEAR = True
                     draw(render_surface, app_state)
+                    if gif_capture_requested and not gif_capture_started and not gif_capture_done:
+                        gif_capture_started = True
+                        gif_frame_timer = gif_frame_interval
                 drained = draw_some_points(render_surface, dt, stats=args.stats)
                 if args.stats:
                     stat_pixels += drained
+
+                if gif_capture_started and not gif_capture_done:
+                    captured_this_tick = False
+                    gif_frame_timer += dt
+                    if not gif_frames or gif_frame_timer >= gif_frame_interval:
+                        gif_frames.append(surface_to_gif_frame(render_surface))
+                        gif_frame_timer = 0.0
+                        captured_this_tick = True
+
+                    if not state.POINTS:
+                        if not captured_this_tick:
+                            gif_frames.append(surface_to_gif_frame(render_surface))
+                        out_path = save_gif_frames(
+                            gif_frames,
+                            args.export_first_frame_gif,
+                            max(1, int(args.export_gif_fps)),
+                        )
+                        print(f"saved first-frame GIF: {out_path.resolve()}")
+                        gif_capture_done = True
+                        gif_capture_started = False
+                        gif_frames = []
 
         stretched_surface = pygame.transform.scale(
             render_surface, WINDOW_RES.to_tuple()
